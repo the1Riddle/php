@@ -4,7 +4,7 @@ set -euo pipefail
 check_archive() {
     local files
     files=$(unzip -Z1 "$1" | sed 's|^\./||')
-    if grep -E '^(tests?|public|vendor|logs|\.github)(/|$)|^(phpunit\.xml.*|composer\.lock|compos_install\.sh|\.env)$' <<< "$files"; then
+    if grep -E '^(docs|tests?|public|vendor|logs|\.github)(/|$)|^(phpunit\.xml.*|composer\.lock|compos_install\.sh|\.env)$' <<< "$files"; then
         echo "Unexpected development files in $1" >&2
         exit 1
     fi

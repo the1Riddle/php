@@ -38,6 +38,7 @@
     },
     "archive": {
         "exclude": [
+            "/docs",
             "/tests",
             "/test",
             "/public",
