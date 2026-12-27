@@ -34,7 +34,33 @@ $logger->info('Order {id} received', ['id' => 42]);
 $logger->success('Payment completed', ['order_id' => 42]);
 ```
 
-You can also copy [config/logmachine.php](config/logmachine.php) into your project and pass the returned array to `LogMachine::create()`. The sample enables files and a decorated terminal layout. Calling `create()` without options writes only to stdout.
+## Use a project configuration file
+
+For console output alone, call `LogMachine::create()` without arguments. For reusable settings, Composer includes a [configuration template](config/logmachine.php) in the installed package. LogMachine only uses the template when you load it and pass the returned array to `create()`.
+
+From the directory containing your application's `composer.json`, copy the template once. The `-n` flag preserves an existing configuration.
+
+```bash
+mkdir -p config
+cp -n vendor/bufferpunk/logmachine/config/logmachine.php config/logmachine.php
+```
+
+Edit your project's `config/logmachine.php`. The sample writes to the console and stores log files under your project's `logs/` directory. Both remote transports are disabled by default. Keep customizations outside `vendor/` so Composer updates preserve them.
+
+Load the file from a PHP entry point in the project root.
+
+```php
+<?php
+require __DIR__ . '/vendor/autoload.php';
+
+use Bufferpunk\Logmachine\LogMachine;
+
+$config = require __DIR__ . '/config/logmachine.php';
+$logger = LogMachine::create($config);
+$logger->info('Setup check');
+```
+
+With the sample paths, look for `Setup check` in `logs/logmachine.log`. If your entry point is `public/index.php`, use `dirname(__DIR__)` in place of `__DIR__` for both paths.
 
 ## Messages and context
 
