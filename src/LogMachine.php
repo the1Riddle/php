@@ -80,7 +80,7 @@ class LogMachine
         if (($central['http_enabled'] ?? false) === true) {
             $logger->pushHandler(new HttpTransport(
                 null, $central, $level, true, $fallbackLogger,
-                (int) ($config['http_retries'] ?? 2),
+                (int) ($config['http_retries'] ?? 0),
                 (int) ($config['http_retry_delay'] ?? 1)
             ));
         }

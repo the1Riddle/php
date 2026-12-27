@@ -97,7 +97,7 @@ Set `LM_AUTH_TOKEN` in the process environment or a local, untracked `.env` file
 | `url` | Sample uses `https://logmachine.org` | Required server base URL for forwarding |
 | `http_enabled`, `websocket_enabled` | `false` | Enable each transport independently |
 | `endpoint` | `/api/logs` | HTTP ingestion path |
-| `health_endpoint` | `/health` | Relative GET path for `HttpTransport::testConnection()` |
+| `health_endpoint` | `/api` | Relative GET path for `HttpTransport::testConnection()` |
 | `socketio_path` | `api/socket.io` | Socket.IO handshake path |
 | `reconnect_delay` | 1 second | Minimum wait before a later log can retry a failed socket connection |
 | `timeout` | 30 seconds | HTTP request timeout and Socket.IO handshake/read timeout in seconds. Fractional values work. |
@@ -106,13 +106,14 @@ Set `LM_AUTH_TOKEN` in the process environment or a local, untracked `.env` file
 | `user_agent` | `LogMachine-PHP/1.0` | HTTP and Socket.IO user agent |
 | `headers` | `[]` | Additional request and handshake headers |
 
-The hosted server has returned 404 for `/health` even when ingestion worked. Set `health_endpoint` to a supported path for your deployment. The probe only checks that route. It does not test room permissions or write a log.
+The default probe sends GET to the API root (`/api`) to check reachability. It does not verify database health, ingestion or room permissions. Set `central.health_endpoint` to a dedicated health route if your deployment provides one.
 
 ### Failures and retries
 
 - Socket.IO reconnects and rejoins on the next eligible log after the delay. There is no background worker or replay of events missed while disconnected. Local logging continues.
-- HTTP sends synchronously. The top-level `http_retries` defaults to 2 and `http_retry_delay` to 1 second, doubling between attempts. Connection failures and HTTP 429, 500, 502, 503 and 504 can trigger retries. HTTP 401 and 403 end the attempt immediately.
-- All attempts for one HTTP event reuse the same body and `Idempotency-Key`. A receiver that accepts a request but responds late can store duplicates unless it honors the key. Set `http_retries` to 0 to disable retries. This trades recovery from transient errors for fewer duplicate attempts.
+- HTTP sends synchronously and makes one attempt by default (`http_retries` is 0). If you copied an earlier configuration, set the top-level `http_retries` to 0 or remove it to adopt the new default.
+- Retries reuse the same body and `Idempotency-Key`. A receiver can store duplicate events if it accepts a request and the response arrives late. Enable retries only after verifying that your deployment deduplicates requests.
+- When you opt in with a positive `http_retries` value, connection failures and HTTP 429, 500, 502, 503 and 504 can trigger retries. The initial `http_retry_delay` defaults to 1 second and doubles between retries. HTTP 401 and 403 end the attempt immediately.
 
 ## Development
 

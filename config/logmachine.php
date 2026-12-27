@@ -18,7 +18,7 @@ return [
         'http_enabled' => false,
         'websocket_enabled' => false,
         'socketio_path' => 'api/socket.io',
-        'health_endpoint' => '/health', // Override for your server
+        'health_endpoint' => '/api', // Override for your server
         'room' => '', // Defaults to lowercase user_module
         // 'user' => 'alice',
         // 'module' => 'checkout',
@@ -31,6 +31,6 @@ return [
         'reconnect_delay' => 1,
     ],
 
-    'http_retries' => 2,
+    'http_retries' => 0,
     'http_retry_delay' => 1,
 ];

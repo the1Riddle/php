@@ -35,7 +35,7 @@ class HttpTransport extends AbstractProcessingHandler
         Level|int|string $level = Level::Debug,
         bool $bubble = true,
         ?LoggerInterface $fallbackLogger = null,
-        int $retryAttempts = 2,
+        int $retryAttempts = 0,
         int $retryDelay = 1
     ) {
         parent::__construct($level, $bubble);
@@ -73,7 +73,7 @@ class HttpTransport extends AbstractProcessingHandler
     {
         return array_merge([
             'endpoint' => '/api/logs',
-            'health_endpoint' => '/health',
+            'health_endpoint' => '/api',
             'headers' => [],
             'timeout' => 30,
             'connect_timeout' => 10,

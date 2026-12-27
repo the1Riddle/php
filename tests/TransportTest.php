@@ -66,11 +66,10 @@ final class TransportTest extends TestCase
         return json_decode($line, true, flags: JSON_THROW_ON_ERROR);
     }
 
-    private function logger(array $central, Level $level = Level::Warning): \Bufferpunk\Logmachine\ColorLogger
+    private function logger(array $central, Level $level = Level::Warning, array $options = []): \Bufferpunk\Logmachine\ColorLogger
     {
-        $logger = LogMachine::create([
+        $logger = LogMachine::create($options + [
             'level' => $level,
-            'http_retries' => 1,
             'log_file' => $this->dir . '/local',
             'transport_error_file' => $this->dir . '/errors',
             'central' => $central + [
@@ -154,7 +153,7 @@ final class TransportTest extends TestCase
     public function testRetryHasStableKeyAndWarning(string $mode): void
     {
         $this->start($mode);
-        $logger = $this->logger(['http_enabled' => true, 'timeout' => 0.25]);
+        $logger = $this->logger(['http_enabled' => true, 'timeout' => 0.25], options: ['http_retries' => 1]);
         $logger->warning('first');
         $logger->warning('second');
         $first = $this->read();
@@ -169,10 +168,34 @@ final class TransportTest extends TestCase
         return [['retry'], ['slow']];
     }
 
+    public function testDefaultProbeUsesApiRoot(): void
+    {
+        $this->start('default');
+        $http = $this->logger(['http_enabled' => true])->getHandlers()[0];
+        self::assertTrue($http->testConnection());
+        $sample = require __DIR__ . '/../config/logmachine.php';
+        self::assertSame('/api', $sample['central']['health_endpoint']);
+        self::assertSame(0, $sample['http_retries']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('retryModes')]
+    public function testNoRetryByDefault(string $mode): void
+    {
+        $this->start($mode);
+        $logger = $this->logger(['http_enabled' => true, 'timeout' => 0.25]);
+        $logger->warning('first');
+        $logger->warning('second');
+        self::assertSame('first', $this->read()['http']['message']);
+        self::assertSame('second', $this->read()['http']['message']);
+        $errors = file_get_contents($this->dir . '/errors');
+        self::assertStringContainsString('HTTP log transport failed', $errors);
+        self::assertStringNotContainsString('Retrying', $errors);
+    }
+
     public function testHealthPathAndPermanentFailure(): void
     {
         $this->start('denied');
-        $logger = $this->logger(['http_enabled' => true, 'health_endpoint' => '/ready']);
+        $logger = $this->logger(['http_enabled' => true, 'health_endpoint' => '/ready'], options: ['http_retries' => 1]);
         $http = $logger->getHandlers()[0];
         self::assertInstanceOf(HttpTransport::class, $http);
         self::assertTrue($http->testConnection());

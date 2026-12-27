@@ -5,7 +5,7 @@ const [mode, port, dir] = process.argv.slice(2);
 const print = data => console.log(JSON.stringify(data));
 let attempts = 0;
 function request(req, res) {
-    if (req.url === '/ready') return res.end('ok');
+    if (req.method === 'GET' && req.url === (mode === 'default' ? '/api' : '/ready')) return res.end('ok');
     if (req.method !== 'POST') return res.writeHead(404).end();
     let body = '';
     req.on('data', chunk => body += chunk);
