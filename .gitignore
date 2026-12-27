@@ -9,3 +9,5 @@ rust/target
 */vendor*
 *test/
 /vendor/
+
+/.env

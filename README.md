@@ -1,268 +1,127 @@
 # LogMachine PHP
 
-A powerful structured logging package for PHP applications.
-It provides colored console output, structured log formatting, and optional log forwarding via HTTP or WebSockets to a remote LogMachine server.
+LogMachine adds a colored console, plain text files and optional HTTP and Socket.IO forwarding to Monolog 3. It requires PHP 8.3.6 or newer.
 
-## Why LogMachine?
+## Installation
 
-If you’ve used plain `error_log()` or even Monolog, you know logs can quickly become hard to scan, messy to parse, and painful to centralize.
-LogMachine solves this with:
-
-| Feature                          | Why it matters                                       |
-| -------------------------------- | ---------------------------------------------------- |
-| **Color-coded CLI logs**         | Spot warnings and errors instantly in your terminal. |
-| **Structured JSON output**       | Easy to pipe into ELK, Loki, or any log processor.   |
-| **Remote forwarding**            | Ship logs to your log server without extra setup.    |
-| **Automatic context enrichment** | No more boilerplate for `user` and `module`.         |
-| **PSR-friendly**                 | Works standalone or integrates with Monolog.         |
-| **Small footprint**              | No heavy dependencies — drop it in and go.           |
-
-### CLI Output Example (colored):
-
-```css
-[2025-08-08 14:32:00 UTC] [DEBUG] Debug message
-➢ Log provided by: username@room
-[2025-08-08 14:32:01 UTC] [INFO]  User logged in  {"user":"jdoe"}
-➢ Log provided by: username@room
-[2025-08-08 14:32:02 UTC] [WARNING] API rate limit approaching
-➢ Log provided by: username@room
-[2025-08-08 14:32:03 UTC] [ERROR]  	Database connection failed  {"host":"localhost"}
-➢ Log provided by: username@room
-```
-
-## Compatibility
-
-This package is compatible with PHP v8.3.6 and above
-
-## 📦 Installation
-
-Install via Composer:
+For the development release on the main branch, run
 
 ```bash
-composer require bufferpunk/logmachine
-
-or
-
-composer require bufferpunk/logmachine dev-main
-
-or
-
-composer require bufferpunk/logmachine dev-main --ignore-platform-req=ext-mbstring
+composer require bufferpunk/logmachine:dev-main
 ```
 
-<br>
+This installs the current main branch. To test changes on an unmerged branch, check out that branch and run `composer install` in the checkout. The examples below describe the code in this checkout.
 
-<details>
-<summary>
-: Additional steps (Important)
-</summary>
-<br>
-
-- create config directory 
-
-```bash
-mkdir config
-```
-
-- create a config file
-
-```bash
-touch config/logmachine.php
-```
-
-- copy paste this to your logmachine.php file, then save:
+## Quick start
 
 ```php
 <?php
-
-return [
-
-    'log_file' => __DIR__ . '/logs/all_logs.log',
-    'error_file' => __DIR__ . '/logs/error_logs.log',
-    'transport_error_file' => __DIR__ . '/logs/transport-error.log',
-
-    /*
-    |--------------------------------------------------------------------------
-    | Local Logger Settings
-    |--------------------------------------------------------------------------
-    | Control how logs are displayed locally in your app (console/file).
-    | - "color" => true enables colored log output
-    | - "emoji" => true adds emojis per log level
-    */
-    'local' => [
-        'color' => true,
-        'emoji' => true,
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Central Logging Settings
-    |--------------------------------------------------------------------------
-    | Configure remote log forwarding.
-    |
-    | - "http_enabled": Set to true to enable HTTP log transport
-    | - "url": Central logging server URL (required if http_enabled is true)
-    | - "room": Logical room/channel for your logs.
-    |   If omitted, LogMachine will auto-generate a unique name.
-    | - "user": You can uncomment this section and add your user name
-    | - "module": You can edit this to the name of the project yo working on,
-    |   The name or your org or anything meaningful.
-    | - "headers": Optional extra headers (e.g. auth token)
-    | - "timeout" / "connect_timeout": Network timeouts in seconds
-    | - "verify_ssl": Whether to validate SSL certificates
-    */
-    'central' => [
-        'url'             => 'https://logmachine.org', // default
-		'default_format' => true, // you can change this to false
-
-        /** HTTP transport **/
-        'http_enabled' => false, // set to true to send logs via HTTP POST
-
-        /** WebSocket / Socket.IO transport **/
-        'websocket_enabled' => false, // set to true to stream logs over Socket.IO
-        'socketio_path' => 'api/socket.io', // Socket.IO server path (default)
-
-        'room'            => null,    // can edit: You can add your room name here.
-        //'user' => 'Test-user', // can edit: change to your user name (optional but a plus)
-        //'module' => 'logmachine-php', // can edit: your module (optional but a plus)
-		/**
-			don't add your api key here; instead, add it to a .env file with the name
-			lm_auth_token, or if you do, add this file to a .gitignore file.
-		**/
-		'auth' => 'your-optional-token',
-        'headers' => [], // extra headers for the WebSocket handshake / HTTP requests
-        'timeout'         => 30,
-        'connect_timeout' => 10,
-        'verify_ssl'      => true,
-        'user_agent'      => 'LogMachine-Client/1.0',
-    ],
-
-];
-```
-
-</details>
-
-
-## 🚀 Basic Usage
-
-```php
-<?php
-
 require __DIR__ . '/vendor/autoload.php';
 
 use Bufferpunk\Logmachine\LogMachine;
+use Monolog\Level;
 
-// Load config (example: config/logmachine.php)
-$config = require __DIR__ . '/config/logmachine.php';
+$logger = LogMachine::create([
+    'level' => Level::Info,
+    'log_file' => __DIR__ . '/logs/app.log',
+    'error_file' => __DIR__ . '/logs/errors.log',
+    'transport_error_file' => __DIR__ . '/logs/transport-error.log',
+    'local' => ['color' => true, 'emoji' => true],
+    'central' => ['user' => 'alice', 'module' => 'checkout'],
+]);
 
-// Create logger instance
-$logger = LogMachine::create($config);
-
-// Log messages
-$logger->debug('Debug message');
-$logger->info('User logged in', ['user' => 'jdoe']);
-$logger->warning('API rate limit approaching');
-$logger->error('Database connection failed', ['host' => 'localhost']);
-$logger->success('Operation completed successfully!');
-
+$logger->info('Order {id} received', ['id' => 42]);
+$logger->success('Payment completed', ['order_id' => 42]);
 ```
 
-## Configuration
+You can also copy [config/logmachine.php](config/logmachine.php) into your project and pass the returned array to `LogMachine::create()`. The sample enables files and a decorated terminal layout. Calling `create()` without options writes only to stdout.
 
-You can pass the following configuration array when creating the Logger. `LogMachine::create($config)`:
+## Messages and context
 
-| Option                 | Type     | Default      | Description                                            |
-| ---------------------- | -------- | ------------ | ------------------------------------------------------ |
-| `channel`              | `string` | `logmachine` | Logger channel name                                    |
-| `level`                | `int`    | `DEBUG`      | Minimum log level to output (Monolog levels supported) |
-| `log_file`             | `string` | `null`       | Path to general log file                               |
-| `error_file`           | `string` | `null`       | Path to error-only log file                            |
-| `transport_error_file` | `string` | `null`       | Path for transport error logs (e.g., HTTP failures)    |
-| `http_retries`         | `int`    | `2`          | Retries for failed HTTP requests                       |
-| `http_retry_delay`     | `int`    | `1` second   | Delay between HTTP retries                             |
-| `central`              | `array`  | `null`       | Remote log forwarding config (see below)               |
-| `enable_websocket`     | `bool`   | `false`      | Enable WebSocket transport (not yet implemented)       |
-
-
-## Log Levels
-
-LogMachine supports these log levels
-
-| Level       | Description                       |
-| ----------- | --------------------------------- |
-| `Debug`     | Detailed debug info               |
-| `Info`      | General application events        |
-| `Notice`    | Normal but significant conditions |
-| `Warning`   | Warnings that require attention   |
-| `Error`     | Runtime errors                    |
-| `Critical`  | Critical conditions               |
-| `Alert`     | Immediate action required         |
-| `Emergency` | System unusable                   |
-
-- Additionally, ColorLogger provides extra methods like:
-
-	*`$logger->success("Task completed!");`*
-
-
-
-## 📡 Remote Forwarding (Central Logging)
-
-To forward logs to a central log server, configure the central key:
+Console and file output are text. The first example includes `Order 42 received` and the context `{"id":42}`. Placeholder substitution preserves the original context. Pass a throwable under `exception` to include diagnostic details.
 
 ```php
-'central' => [
-    'room'   => 'my_app_room',   // optional, see note below
-    'user'   => 'rezzcode',      // optional
-    'module' => 'backend_api',   // optional
-],
+$logger->error('Order {id} failed', ['id' => 42, 'exception' => $exception]);
 ```
 
-> [!NOTE]<br>
-> If no transport is provided, logs are written locally only.
+Both remote transports send structured data. HTTP posts the event as JSON. Socket.IO sends the same event under `data` in a `log` event with room and authentication metadata. A typical event looks like this.
 
-### Room Naming Rule
-
-If room is not provided, LogMachine will automatically generate one:
-
-```bash
-<user>_<module><random_number>
+```json
+{
+    "user": "alice",
+    "module": "checkout",
+    "level": "INFO",
+    "timestamp": "2026-12-27T12:00:00.000+00:00",
+    "message": "Order 42 received",
+    "context": {"id": 42}
+}
 ```
-> Example: rezzcode_backend23
 
-- This ensures every client has a unique room name, even if they skip configuration.
+Remote exception details can include class, message, file, line and stack frames. Avoid putting credentials or sensitive data in messages, context or exceptions. `_success` is reserved internally.
+
+## Local configuration
+
+| Key | Default with an empty config | Behavior |
+| --- | --- | --- |
+| `channel` | `logmachine` | Monolog channel |
+| `level` | `DEBUG` | Minimum for console, general file and both transports. Accepts a Monolog level, integer or level name such as `Level::Warning`, `300` or `'warning'`. |
+| `log_file` | Off | General text log |
+| `error_file` | Off | Errors and above, respecting a higher configured minimum |
+| `transport_error_file` | Off | Independent diagnostic file for retry warnings and transport failures |
+| `local.color` | `true` | ANSI console colors |
+| `local.emoji` | `true` | Console emoji decorations |
+| `central.default_format` | `false` | Selects the alternate CL Timing console layout only. The sample config enables it. |
+
+The file formatter preserves caller spacing and Unicode. The standard Monolog levels are supported. `success()` uses INFO for filtering and displays and forwards SUCCESS. `warn()`, `danger()` and `infoColor()` use WARNING, ERROR and INFO respectively.
+
+## Remote forwarding
+
+Both transports are off by default. Choose one for normal use. **Enabling both sends each eligible event twice to the same room.** Server-side deduplication across transports is unverified.
+
+```php
+$config = require __DIR__ . '/config/logmachine.php';
+$config['central']['room'] = 'checkout-team';
+$config['central']['http_enabled'] = true;
+// To use Socket.IO instead, leave http_enabled false and set websocket_enabled true.
+$logger = LogMachine::create($config);
+```
+
+The API key needs **write access to the configured room**. A valid key can still receive HTTP 403 for a different room. Without an explicit room, the SDK lowercases `user_module`. Identical pairs share a room. The defaults use PHP's script owner and the working directory name.
+
+Set `LM_AUTH_TOKEN` in the process environment or a local, untracked `.env` file. Token lookup checks `LM_AUTH_TOKEN`, then `lm_auth_token`, then `central.auth`. An explicit HTTP Authorization header overrides the generated bearer header. Existing process values take precedence over matching file values. The SDK reads the first matching `.env` once per process. Restart long-running workers after editing the file.
+
+### Options inside `central`
+
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `url` | Sample uses `https://logmachine.org` | Required server base URL for forwarding |
+| `http_enabled`, `websocket_enabled` | `false` | Enable each transport independently |
+| `endpoint` | `/api/logs` | HTTP ingestion path |
+| `health_endpoint` | `/health` | Relative GET path for `HttpTransport::testConnection()` |
+| `socketio_path` | `api/socket.io` | Socket.IO handshake path |
+| `reconnect_delay` | 1 second | Minimum wait before a later log can retry a failed socket connection |
+| `timeout` | 30 seconds | HTTP request timeout and Socket.IO handshake/read timeout in seconds. Fractional values work. |
+| `connect_timeout` | 10 seconds | Connection timeout in seconds. Guzzle's HTTP connect timeout requires its cURL handler. Socket connections use the smaller positive timeout. |
+| `verify_ssl` | `true` | TLS verification for both transports. Use a trusted CA file path for a private CA. Keep verification enabled in production. |
+| `user_agent` | `LogMachine-PHP/1.0` | HTTP and Socket.IO user agent |
+| `headers` | `[]` | Additional request and handshake headers |
+
+The hosted server has returned 404 for `/health` even when ingestion worked. Set `health_endpoint` to a supported path for your deployment. The probe only checks that route. It does not test room permissions or write a log.
+
+### Failures and retries
+
+- Socket.IO reconnects and rejoins on the next eligible log after the delay. There is no background worker or replay of events missed while disconnected. Local logging continues.
+- HTTP sends synchronously. The top-level `http_retries` defaults to 2 and `http_retry_delay` to 1 second, doubling between attempts. Connection failures and HTTP 429, 500, 502, 503 and 504 can trigger retries. HTTP 401 and 403 end the attempt immediately.
+- All attempts for one HTTP event reuse the same body and `Idempotency-Key`. A receiver that accepts a request but responds late can store duplicates unless it honors the key. Set `http_retries` to 0 to disable retries. This trades recovery from transient errors for fewer duplicate attempts.
 
 ## Development
 
-From a source checkout, run `composer install` and then `composer test`.
-Keep automated tests in `tests/` alongside the code they cover. PHPUnit is a
-development dependency. The interactive simulator remains on the `test` branch.
+Run the PHP tests with `composer install` followed by `composer test`. The integration suite also needs Node.js, npm and the OpenSSL CLI. It uses a loopback receiver and dummy credentials.
 
-GitHub distribution archives use `.gitattributes` export rules. Keep the
-`archive.exclude` list in `composer.json` aligned for local Composer archives.
-Source installs retain the full checkout, including tests.
-
-## Project structure
-
+```bash
+npm ci --prefix tests --ignore-scripts
+LM_INTEGRATION=1 composer test
+bash tests/check-package.sh
 ```
-logmachine-php/
-├── LICENSE
-├── README.md
-├── compos_install.sh
-├── composer.json
-├── src
-│   ├── ColorLogger.php
-│   ├── Formatters
-│   │   ├── ColoredLineFormatter.php
-│   │   └── PlainLineFormatter.php
-│   ├── LogMachine.php
-│   ├── Traits
-│   │   └── ColorfulLoggerTrait.php
-│   └── Transports
-│       ├── HttpTransport.php
-│       └── WebSocketTransport.php
-├── public/
-│   └── index.php (demo/test endpoint)
-├── config/
-│   └── logmachine.php
-└── tests/
-```
+
+Keep tests in `tests/`. The interactive simulator remains on the `test` branch. Git archives use `.gitattributes` and Composer archives use `archive.exclude` to omit development files. Source checkouts retain the tests.

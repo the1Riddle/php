@@ -1,0 +1,7 @@
+{
+  "name": "logmachine-test-receiver",
+  "private": true,
+  "dependencies": {
+    "socket.io": "^4.8.4"
+  }
+}

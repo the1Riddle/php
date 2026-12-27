@@ -1,3 +1,4 @@
+/.env export-ignore
 /tests export-ignore
 /test export-ignore
 /public export-ignore

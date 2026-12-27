@@ -22,6 +22,12 @@ jobs:
           coverage: none
       - run: composer validate --strict
       - run: composer install --prefer-dist --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix tests --ignore-scripts
       - run: composer test
+        env:
+          LM_INTEGRATION: "1"
       - name: Check Git and Composer distribution contents
         run: bash tests/check-package.sh

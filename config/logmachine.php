@@ -1,42 +1,34 @@
 <?php
-/**
- * Here you are, the King:
- * But without rules, we are like animals.
- * You can configure this as much as you like
- *
- */
+
 return [
     'channel' => 'logmachine',
-    'level' => \Bufferpunk\Logmachine\ColorLogger::DEBUG,
+    'level' => \Monolog\Level::Debug,
     'log_file' => __DIR__ . '/../logs/logmachine.log',
     'error_file' => __DIR__ . '/../logs/logmachine-error.log',
     'transport_error_file' => __DIR__ . '/../logs/transport-error.log',
 
+    'local' => [
+        'color' => true,
+        'emoji' => true,
+    ],
+
     'central' => [
-        /** The URL is the Law **/
-        'url' => 'https://logmachine.org', /** DONT EVEN THINK OF TOUCHING ME :P **/
-        /** The following is the default format for all logmachine 
-         *  If you want a diferent format for your logs, you can set it to false.
-        **/
-        'default_format' => true,
-
-        /** HTTP transport **/
-        'http_enabled' => false, // set to true to send logs via HTTP POST
-
-        /** WebSocket / Socket.IO transport **/
-        'websocket_enabled' => false, // set to true to stream logs over Socket.IO
-        'socketio_path' => 'api/socket.io', // Socket.IO server path (default)
-
-        /* The following will be your room id
-         * you can change it to what you wish
-         * if not provided the Logmachine will auto generate one for ya
-         */
-        'room' => '',
-        /** Uncomment the following if you need to use them my King **/
-        //'user' => 'Test-user', // change this to your user name (optional but a plus)
-        //'module' => 'logmachine-php', // your module or what yo working on (optional but a plus)
-        'auth' => 'your-optional-token',
-        'headers' => [], // extra headers for the WebSocket handshake / HTTP requests
+        'url' => 'https://logmachine.org',
+        'default_format' => true, // Console layout only
+        'http_enabled' => false,
+        'websocket_enabled' => false,
+        'socketio_path' => 'api/socket.io',
+        'health_endpoint' => '/health', // Override for your server
+        'room' => '', // Defaults to lowercase user_module
+        // 'user' => 'alice',
+        // 'module' => 'checkout',
+        'auth' => null, // Prefer LM_AUTH_TOKEN with write access to this room
+        'headers' => [],
+        'timeout' => 30,
+        'connect_timeout' => 10,
+        'verify_ssl' => true,
+        'user_agent' => 'LogMachine-PHP/1.0',
+        'reconnect_delay' => 1,
     ],
 
     'http_retries' => 2,
