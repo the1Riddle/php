@@ -1,0 +1,9 @@
+/tests export-ignore
+/test export-ignore
+/public export-ignore
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/compos_install.sh export-ignore
+/composer.lock export-ignore
+/phpunit.xml* export-ignore

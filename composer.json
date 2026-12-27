@@ -32,5 +32,25 @@
     },
     "require-dev": {
         "phpunit/phpunit": "^12"
+    },
+    "scripts": {
+        "test": "phpunit tests"
+    },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/test",
+            "/public",
+            "/.github",
+            "/.gitattributes",
+            "/.gitignore",
+            "/compos_install.sh",
+            "/composer.lock",
+            "/phpunit.xml*",
+            "/vendor",
+            "/logs",
+            "/.env",
+            "/.phpunit.cache"
+        ]
     }
 }

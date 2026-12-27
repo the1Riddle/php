@@ -231,7 +231,17 @@ If room is not provided, LogMachine will automatically generate one:
 
 - This ensures every client has a unique room name, even if they skip configuration.
 
-## stracture
+## Development
+
+From a source checkout, run `composer install` and then `composer test`.
+Keep automated tests in `tests/` alongside the code they cover. PHPUnit is a
+development dependency. The interactive simulator remains on the `test` branch.
+
+GitHub distribution archives use `.gitattributes` export rules. Keep the
+`archive.exclude` list in `composer.json` aligned for local Composer archives.
+Source installs retain the full checkout, including tests.
+
+## Project structure
 
 ```
 logmachine-php/
@@ -254,5 +264,5 @@ logmachine-php/
 │   └── index.php (demo/test endpoint)
 ├── config/
 │   └── logmachine.php
-└── test
+└── tests/
 ```
